@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#05080d">
+    <meta
+      name="description"
+      content="Search a local text file of pi digits and see exactly where a sequence appears."
+    >
+    <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg">
+    <link rel="stylesheet" href="./styles.css">
+    <title>Pi Digit Finder</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href="#top" aria-label="Pi Digit Finder home">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="21" cy="21" r="15.5"></circle>
+          <path d="M32.5 32.5 44 44"></path>
+          <path d="M14 18h15M19 18l-2 12m10-12-2 12"></path>
+        </svg>
+        <span><span class="wordmark-pi">Pi</span> Digit Finder</span>
+      </a>
+      <a class="header-link" href="#how-it-works">How it works</a>
+    </header>
+
+    <main id="top">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> A focused search through pi</p>
+          <h1 id="page-title">Find your place<br>in <span>infinity.</span></h1>
+          <p class="hero-description">
+            Search a local file of pi digits for any sequence. Follow the trail
+            to its first appearance and see its exact position.
+          </p>
+        </div>
+
+        <form class="search-panel" id="searchForm">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Start a search</p>
+              <h2>Bring your digits</h2>
+            </div>
+            <span class="local-badge">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M8 1.75 13 3.5v3.65c0 3.15-2.1 5.76-5 7.1-2.9-1.34-5-3.95-5-7.1V3.5l5-1.75Z"></path>
+                <path d="m5.8 7.7 1.45 1.45 3.1-3.1"></path>
+              </svg>
+              Stays on your device
+            </span>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="fileInput">Pi digits file</label>
+              <div class="file-picker">
+                <input
+                  id="fileInput"
+                  name="piFile"
+                  type="file"
+                  accept=".txt,.text,text/plain"
+                  required
+                >
+                <label class="file-picker-button" for="fileInput">
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M10 13V3m0 0L6.5 6.5M10 3l3.5 3.5M3.5 12.5v3A1.5 1.5 0 0 0 5 17h10a1.5 1.5 0 0 0 1.5-1.5v-3"></path>
+                  </svg>
+                  Choose file
+                </label>
+                <span class="file-name" id="fileName">No file selected</span>
+              </div>
+              <p class="field-hint">Plain text. An opening <code>3.</code> is removed automatically.</p>
+            </div>
+
+            <div class="field">
+              <label for="sequenceInput">Sequence to find</label>
+              <div class="input-wrap">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <circle cx="8.5" cy="8.5" r="5.25"></circle>
+                  <path d="m12.5 12.5 4 4"></path>
+                </svg>
+                <input
+                  id="sequenceInput"
+                  name="sequence"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="e.g. 1415926535"
+                  pattern="[0-9]+"
+                  title="Enter one or more digits."
+                  required
+                >
+              </div>
+              <p class="field-hint">Enter digits only. The first occurrence is shown.</p>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="primary-button" id="searchButton" type="submit">
+              Find in pi
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 10h11m-4-4 4 4-4 4"></path>
+              </svg>
+            </button>
+            <button class="text-button cancel-button" id="cancelButton" type="button" hidden>
+              Cancel search
+            </button>
+            <div class="progress-area" id="progressArea" hidden>
+              <div class="progress-copy">
+                <span id="progressLabel">Preparing your file…</span>
+                <span id="progressPercent">0%</span>
+              </div>
+              <progress id="searchProgress" max="100" value="0">0%</progress>
+            </div>
+          </div>
+          <p class="form-message" id="formMessage" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="hero-footnote">
+          <span class="footnote-line"></span>
+          <span>Private by design</span>
+          <span class="footnote-separator">·</span>
+          <span>No upload, no account, no tracking</span>
+        </div>
+      </section>
+
+      <section class="how-section" id="how-it-works" aria-labelledby="how-title">
+        <div class="section-intro">
+          <p class="eyebrow">A clear path to the answer</p>
+          <h2 id="how-title">From a number to its place.</h2>
+        </div>
+        <div class="steps">
+          <article class="step">
+            <span class="step-number">01</span>
+            <h3>Choose a file</h3>
+            <p>Open your local plain-text file of pi digits. It never leaves this browser.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">02</span>
+            <h3>Search a sequence</h3>
+            <p>The file is read in chunks, so large digit collections do not need to fit in memory.</p>
+          </article>
+          <article class="step">
+            <span class="step-number">03</span>
+            <h3>See where it lives</h3>
+            <p>Zoom from the surrounding digits to the first match and its one-based position.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="footer-brand" href="#top"><span>π</span> Pi Digit Finder</a>
+      <p>Curiosity, one digit at a time.</p>
+    </footer>
+
+    <section class="result-screen" id="resultScreen" aria-labelledby="resultTitle" hidden>
+      <header class="result-header">
+        <button class="back-button" id="backButton" type="button">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M16 10H4m5 5-5-5 5-5"></path>
+          </svg>
+          Back to search
+        </button>
+        <a class="result-wordmark" href="#top">
+          <span class="wordmark-pi">Pi</span> Digit Finder
+        </a>
+      </header>
+
+      <div class="result-content">
+        <div class="result-heading">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> First occurrence located</p>
+          <h2 id="resultTitle">Your sequence is in pi.</h2>
+          <p class="result-subtitle">
+            A closer look at <code id="resultSequence"></code> in
+            <span id="resultFileName"></span>.
+          </p>
+          <div class="position-card">
+            <span class="position-label">Position after the decimal point</span>
+            <strong id="resultPosition"></strong>
+            <button class="icon-button" id="copyPositionButton" type="button" aria-label="Copy position">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="7" y="6" width="9" height="11" rx="1.5"></rect>
+                <path d="M13 6V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15H7"></path>
+              </svg>
+            </button>
+          </div>
+          <span class="copy-feedback" id="copyFeedback" role="status" aria-live="polite"></span>
+        </div>
+
+        <div class="overview-card">
+          <div class="overview-caption">
+            <div>
+              <span class="caption-label">The wider view</span>
+              <span class="caption-description" id="overviewDescription">Digits around your match</span>
+            </div>
+            <span class="overview-count" id="overviewCount"></span>
+          </div>
+          <div
+            class="overview-frame"
+            id="overviewFrame"
+            role="img"
+            aria-label="A visual overview of the pi digits surrounding the match."
+          >
+            <div class="digit-map" id="digitMap" aria-hidden="true"></div>
+          </div>
+          <div class="overview-footer">
+            <span>Position labels mark the first digit on each line.</span>
+            <span class="zoom-indicator"><span></span> First match</span>
+          </div>
+        </div>
+
+        <div class="match-card">
+          <div class="match-copy">
+            <span class="caption-label">The exact sequence</span>
+            <p>The highlight follows the digits from left to right.</p>
+          </div>
+          <div class="match-output">
+            <code id="matchOutput"></code>
+            <button class="icon-button" id="copySequenceButton" type="button" aria-label="Copy sequence">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <rect x="7" y="6" width="9" height="11" rx="1.5"></rect>
+                <path d="M13 6V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15H7"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="result-phase" id="resultPhase" role="status" aria-live="polite"></p>
+    </section>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

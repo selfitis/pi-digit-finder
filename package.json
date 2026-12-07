@@ -1,0 +1,10 @@
+{
+  "name": "pi-digit-finder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Search local pi digit files in your browser.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
