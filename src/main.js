@@ -194,7 +194,7 @@ function buildDigitMap(result) {
   const matchEnd = matchPosition + result.query.length;
   const matchLine = Math.floor(matchOffset / OVERVIEW_LINE_LENGTH);
   const characterSize = Math.max(6, Math.min(14, window.innerWidth * 0.009));
-  const zoom = 4;
+  const zoom = 4.4;
 
   digitMap.style.setProperty("--fit-font-size", `${characterSize}px`);
   digitMap.style.setProperty("--zoom-font-size", `${characterSize}px`);
@@ -231,7 +231,7 @@ function buildDigitMap(result) {
     (overviewFrame.clientWidth * 0.92) / mapRect.width,
     (overviewFrame.clientHeight * 0.88) / mapRect.height,
   );
-  const targetFontSize = Math.min(28, Math.max(14, window.innerWidth * 0.03));
+  const targetFontSize = Math.min(31, Math.max(15.4, window.innerWidth * 0.033));
   const zoomScale = Math.min(fitScale * zoom, targetFontSize / characterSize);
   digitMap.style.setProperty("--fit-font-size", `${characterSize * fitScale}px`);
   digitMap.style.setProperty("--zoom-font-size", `${characterSize * zoomScale}px`);
