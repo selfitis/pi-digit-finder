@@ -5,15 +5,29 @@ import {
 
 const fileInput = document.querySelector("#fileInput");
 const fileName = document.querySelector("#fileName");
-const searchInput = document.querySelector("#sequenceInput");
+const changeFileButton = document.querySelector("#changeFileButton");
+const selectedFileName = document.querySelector("#selectedFileName");
+const sequenceInput = document.querySelector("#sequenceInput");
 const searchForm = document.querySelector("#searchForm");
+const stepTrack = document.querySelector("#stepTrack");
+const flowSteps = [...document.querySelectorAll(".flow-step")];
 const searchButton = document.querySelector("#searchButton");
 const cancelButton = document.querySelector("#cancelButton");
 const progressArea = document.querySelector("#progressArea");
 const progressLabel = document.querySelector("#progressLabel");
 const progressPercent = document.querySelector("#progressPercent");
 const searchProgress = document.querySelector("#searchProgress");
+const digitsScanned = document.querySelector("#digitsScanned");
 const formMessage = document.querySelector("#formMessage");
+const searchStatus = document.querySelector("#searchStatus");
+const searchTitle = document.querySelector("#searchTitle");
+const searchDescription = document.querySelector("#searchDescription");
+const foundState = document.querySelector("#foundState");
+const foundPosition = document.querySelector("#foundPosition");
+const noMatchState = document.querySelector("#noMatchState");
+const noMatchText = document.querySelector("#noMatchText");
+const openResultButton = document.querySelector("#openResultButton");
+const retrySearchButton = document.querySelector("#retrySearchButton");
 const resultScreen = document.querySelector("#resultScreen");
 const backButton = document.querySelector("#backButton");
 const digitMap = document.querySelector("#digitMap");
@@ -21,16 +35,28 @@ const resultSequence = document.querySelector("#resultSequence");
 const resultFileName = document.querySelector("#resultFileName");
 const resultPosition = document.querySelector("#resultPosition");
 const matchOutput = document.querySelector("#matchOutput");
+const overviewFrame = document.querySelector("#overviewFrame");
 const overviewCount = document.querySelector("#overviewCount");
 const overviewDescription = document.querySelector("#overviewDescription");
 const resultPhase = document.querySelector("#resultPhase");
 const copyFeedback = document.querySelector("#copyFeedback");
 const copyPositionButton = document.querySelector("#copyPositionButton");
 const copySequenceButton = document.querySelector("#copySequenceButton");
+const goldenSpiral = document.querySelector("#goldenSpiral");
+const spiralStage = document.querySelector("#spiralStage");
+
+const SPIRAL_STEPS = 2;
+const SPIRAL_GUIDES = 4;
+const GOLDEN_RATIO = (1 + Math.sqrt(5)) / 2;
+const SPIRAL_CENTER = 300;
+const FIRST_RADIUS = 38;
 
 let activeController;
 let currentResult;
+let currentFile;
+let currentQuery = "";
 let animationTimers = [];
+let revealTimer;
 
 function formatNumber(number) {
   return new Intl.NumberFormat("en-US").format(number);
@@ -55,15 +81,79 @@ function showMessage(message, type = "") {
   formMessage.className = `form-message${type ? ` ${type}` : ""}`;
 }
 
+function setFlowStep(step) {
+  stepTrack.style.transform = `translateX(-${step * (100 / flowSteps.length)}%)`;
+
+  flowSteps.forEach((panel, index) => {
+    const isActive = index === step;
+    panel.inert = !isActive;
+    panel.setAttribute("aria-hidden", String(!isActive));
+  });
+}
+
+function setSpiralStep(step) {
+  const boundedStep = Math.max(0, Math.min(SPIRAL_STEPS, step));
+  spiralStage.dataset.step = String(boundedStep);
+
+  const paths = [...goldenSpiral.querySelectorAll(".spiral-arc")];
+  paths.forEach((path, index) => {
+    path.classList.toggle("is-visible", index < boundedStep);
+    path.classList.toggle("is-current", index === boundedStep - 1);
+  });
+
+  spiralStage.setAttribute(
+    "aria-label",
+    `Golden spiral search progress. ${boundedStep} of ${SPIRAL_STEPS} quarter-turns complete.`,
+  );
+}
+
+function spiralPoint(angle) {
+  const radius = FIRST_RADIUS * GOLDEN_RATIO ** ((2 * angle) / Math.PI);
+  return [
+    SPIRAL_CENTER + radius * Math.cos(angle),
+    SPIRAL_CENTER + radius * Math.sin(angle),
+  ];
+}
+
+function buildSpiral(svg) {
+  const group = svg.querySelector(".spiral-segments");
+  group.replaceChildren();
+
+  for (let step = 0; step < SPIRAL_GUIDES; step += 1) {
+    const startAngle = step * Math.PI / 2;
+    const commands = [];
+
+    for (let sample = 0; sample <= 36; sample += 1) {
+      const angle = startAngle + (sample / 36) * (Math.PI / 2);
+      const [x, y] = spiralPoint(angle);
+      commands.push(`${sample === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`);
+    }
+
+    const guide = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    guide.setAttribute("class", "spiral-guide");
+    guide.setAttribute("d", commands.join(" "));
+    group.append(guide);
+
+    if (step < SPIRAL_STEPS) {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("class", "spiral-arc");
+      path.setAttribute("data-step", String(step + 1));
+      path.setAttribute("d", commands.join(" "));
+      path.setAttribute("pathLength", "100");
+      group.append(path);
+    }
+  }
+}
+
 function setBusy(isBusy) {
   fileInput.disabled = isBusy;
-  searchInput.disabled = isBusy;
+  sequenceInput.disabled = isBusy;
   searchButton.disabled = isBusy;
+  cancelButton.disabled = false;
   cancelButton.hidden = !isBusy;
-  progressArea.hidden = !isBusy;
 
   if (!isBusy) {
-    searchProgress.value = 0;
+    progressPercent.textContent = "0%";
   }
 }
 
@@ -102,7 +192,6 @@ function buildDigitMap(result) {
   const matchOffset = result.position - result.contextStart;
   const matchPosition = result.position - 1;
   const matchEnd = matchPosition + result.query.length;
-  const lineCount = Math.ceil(result.context.length / OVERVIEW_LINE_LENGTH);
   const matchLine = Math.floor(matchOffset / OVERVIEW_LINE_LENGTH);
   const characterSize = Math.max(5, Math.min(11, window.innerWidth * 0.0072));
   const lineHeight = characterSize * 1.2;
@@ -134,7 +223,6 @@ function buildDigitMap(result) {
 
   const mapWidth = digitMap.scrollWidth;
   digitMap.style.width = `${mapWidth}px`;
-  const frame = document.querySelector("#overviewFrame");
   const mapRect = digitMap.getBoundingClientRect();
   const matchParts = digitMap.querySelectorAll(".match-reveal");
   const firstMatchRect = matchParts[0].getBoundingClientRect();
@@ -145,8 +233,8 @@ function buildDigitMap(result) {
   const matchCenterY = (firstMatchRect.top + lastMatchRect.bottom) / 2;
   const fitScale = Math.min(
     1,
-    (frame.clientWidth * 0.92) / mapRect.width,
-    (frame.clientHeight * 0.88) / mapRect.height,
+    (overviewFrame.clientWidth * 0.92) / mapRect.width,
+    (overviewFrame.clientHeight * 0.88) / mapRect.height,
   );
   const zoomScale = fitScale * zoom;
   digitMap.style.setProperty("--fit-scale", fitScale);
@@ -164,8 +252,8 @@ function buildDigitMap(result) {
   digitMap.style.removeProperty("transition");
 
   const approximateCount = result.context.length - result.query.length;
-  overviewCount.textContent = `~${formatNumber(approximateCount)} surrounding digits`;
-  overviewDescription.textContent = `Centered on position ${formatNumber(result.position)}`;
+  overviewCount.textContent = `~${formatNumber(approximateCount)} DIGITS`;
+  overviewDescription.textContent = `CENTERED ON POSITION ${formatNumber(result.position)}`;
 }
 
 function clearAnimationTimers() {
@@ -175,38 +263,62 @@ function clearAnimationTimers() {
   animationTimers = [];
 }
 
-function openResult(result, file) {
-  currentResult = { ...result, query: searchInput.value.trim() };
-  resultSequence.textContent = currentResult.query;
-  resultFileName.textContent = file.name;
-  resultPosition.textContent = formatNumber(result.position);
-  matchOutput.textContent = currentResult.query;
-  copyFeedback.textContent = "";
-  resultScreen.hidden = false;
-  document.body.classList.add("result-open");
-  buildDigitMap(currentResult);
-  backButton.focus();
+function openResult() {
+  if (!currentResult || !resultScreen.hidden) return;
 
+  window.clearTimeout(revealTimer);
   clearAnimationTimers();
-  resultPhase.textContent = "Overview of the surrounding digits";
-  digitMap.classList.remove("is-zoomed", "is-revealed");
+  spiralStage.classList.add("is-leaving");
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  animationTimers.push(window.setTimeout(() => {
-    digitMap.classList.add("is-zoomed");
-    resultPhase.textContent = "Zooming in on the first occurrence";
-  }, reducedMotion ? 30 : 650));
-  animationTimers.push(window.setTimeout(() => {
-    digitMap.classList.add("is-revealed");
-    resultPhase.textContent = `Sequence revealed at position ${formatNumber(result.position)}`;
-  }, reducedMotion ? 80 : 2_000));
+  const showResult = () => {
+    resultSequence.textContent = currentQuery;
+    resultFileName.textContent = currentFile.name;
+    resultPosition.textContent = formatNumber(currentResult.position);
+    matchOutput.textContent = currentQuery;
+    copyFeedback.textContent = "";
+    resultScreen.hidden = false;
+    document.body.classList.add("result-open");
+    buildDigitMap({ ...currentResult, query: currentQuery });
+    backButton.focus();
+    resultPhase.textContent = "Overview of the surrounding digits";
+
+    digitMap.classList.remove("is-zoomed", "is-revealed");
+    animationTimers.push(window.setTimeout(() => {
+      digitMap.classList.add("is-zoomed");
+      resultPhase.textContent = "Zooming in on the first occurrence";
+    }, reducedMotion ? 30 : 500));
+    animationTimers.push(window.setTimeout(() => {
+      digitMap.classList.add("is-revealed");
+      resultPhase.textContent = `Sequence revealed at position ${formatNumber(currentResult.position)}`;
+    }, reducedMotion ? 80 : 1_850));
+  };
+
+  if (reducedMotion) {
+    showResult();
+  } else {
+    animationTimers.push(window.setTimeout(showResult, 820));
+  }
 }
 
 function closeResult() {
   clearAnimationTimers();
+  window.clearTimeout(revealTimer);
   resultScreen.hidden = true;
   document.body.classList.remove("result-open");
-  searchInput.focus();
+  spiralStage.classList.remove("is-leaving");
+  setFlowStep(1);
+  setSpiralStep(1);
+  sequenceInput.focus();
+}
+
+function returnToSequence() {
+  setFlowStep(1);
+  setSpiralStep(1);
+  searchTitle.textContent = "No signal yet.";
+  searchDescription.textContent = "Enter any sequence of digits. We’ll locate its first occurrence.";
+  showMessage("No match found. Try a different sequence.");
+  window.setTimeout(() => sequenceInput.focus(), 380);
 }
 
 async function copyText(text, label) {
@@ -218,76 +330,141 @@ async function copyText(text, label) {
   }
 }
 
+function beginSearch(file, query, controller) {
+  return findFirstOccurrence(file, query, {
+    signal: controller.signal,
+    onProgress: ({ bytesRead, totalBytes, digitsScanned: count }) => {
+      const percent = totalBytes > 0
+        ? Math.min(100, Math.floor((bytesRead / totalBytes) * 100))
+        : 100;
+      searchProgress.value = percent;
+      progressPercent.textContent = `${percent}%`;
+      progressLabel.textContent = `Scanned ${formatNumber(count)} digits`;
+      digitsScanned.textContent = formatNumber(count);
+    },
+  });
+}
+
 fileInput.addEventListener("change", () => {
-  const file = fileInput.files?.[0];
-  fileName.textContent = file
-    ? `${file.name} · ${formatFileSize(file.size)}`
-    : "No file selected";
-  showMessage("");
+  currentFile = fileInput.files?.[0];
+  fileName.textContent = currentFile
+    ? `${currentFile.name} · ${formatFileSize(currentFile.size)}`
+    : "Choose a file";
+  if (!currentFile) {
+    setFlowStep(0);
+    setSpiralStep(0);
+    showMessage("Your file stays on this device.");
+    return;
+  }
+
+  selectedFileName.textContent = `Using ${currentFile.name}`;
+  setFlowStep(1);
+  setSpiralStep(1);
+  showMessage("File ready. Enter the sequence you’d like to find.");
+  window.setTimeout(() => sequenceInput.focus(), 420);
+});
+
+changeFileButton.addEventListener("click", () => {
+  fileInput.value = "";
+  currentFile = undefined;
+  fileName.textContent = "Choose a file";
+  selectedFileName.textContent = "";
+  setFlowStep(0);
+  setSpiralStep(0);
+  showMessage("Choose a new source file.");
+  window.setTimeout(() => fileInput.focus(), 420);
 });
 
 searchForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  showMessage("");
-  const file = fileInput.files?.[0];
-  const query = searchInput.value.trim();
 
-  if (!file) {
-    showMessage("Choose a pi digits file to search.", "error");
-    fileInput.focus();
+  if (!currentFile) {
+    showMessage("Choose a local text file first.", "error");
+    setFlowStep(0);
     return;
   }
-  if (!/^[0-9]+$/.test(query)) {
+
+  currentQuery = sequenceInput.value.trim();
+  if (!/^[0-9]+$/.test(currentQuery)) {
     showMessage("Enter a sequence made up of digits only.", "error");
-    searchInput.focus();
+    sequenceInput.focus();
     return;
   }
-  if (typeof file.stream !== "function") {
+  if (typeof currentFile.stream !== "function") {
     showMessage("This browser cannot stream local files. Try an up-to-date browser.", "error");
     return;
   }
 
+  foundState.hidden = true;
+  noMatchState.hidden = true;
+  progressArea.hidden = false;
+  searchTitle.textContent = "Following the digits.";
+  searchDescription.textContent = "Reading your file in small chunks.";
+  searchProgress.value = 0;
+  progressPercent.textContent = "0%";
+  progressLabel.textContent = "Preparing your file…";
+  digitsScanned.textContent = "0";
+  searchStatus.textContent = "Searching on this device";
   activeController = new AbortController();
   setBusy(true);
-  progressLabel.textContent = "Reading your file…";
-  progressPercent.textContent = "0%";
+  setFlowStep(2);
+  setSpiralStep(2);
+  showMessage("Following the sequence through your file.");
 
   try {
-    const result = await findFirstOccurrence(file, query, {
-      signal: activeController.signal,
-      onProgress: ({ bytesRead, totalBytes, digitsScanned }) => {
-        const percent = totalBytes > 0
-          ? Math.min(100, Math.floor((bytesRead / totalBytes) * 100))
-          : 100;
-        searchProgress.value = percent;
-        progressPercent.textContent = `${percent}%`;
-        progressLabel.textContent = `Scanned ${formatNumber(digitsScanned)} digits`;
-      },
-    });
+    await new Promise((resolve) => window.setTimeout(resolve, 420));
+    const result = await beginSearch(currentFile, currentQuery, activeController);
+    setBusy(false);
+    cancelButton.hidden = true;
 
     if (!result) {
-      showMessage(`No exact match for ${query} was found in ${file.name}.`, "info");
+      progressArea.hidden = true;
+      noMatchState.hidden = false;
+      searchTitle.textContent = "No signal yet.";
+      searchDescription.textContent = "This sequence does not appear in the selected file.";
+      noMatchText.textContent = `No exact match for ${currentQuery} was found in ${currentFile.name}.`;
+      searchStatus.textContent = "Search complete";
+      showMessage("No match found in this file.");
       return;
     }
 
-    openResult(result, file);
+    currentResult = result;
+    progressArea.hidden = true;
+    foundState.hidden = false;
+    foundPosition.textContent = formatNumber(result.position);
+    searchTitle.textContent = "The signal is in.";
+    searchDescription.textContent = `First occurrence of ${currentQuery} in ${currentFile.name}.`;
+    searchStatus.textContent = "First match found";
+    showMessage(`Match found at position ${formatNumber(result.position)}.`);
+    window.clearTimeout(revealTimer);
+    revealTimer = window.setTimeout(() => {
+      if (currentResult === result && resultScreen.hidden) openResult();
+    }, 850);
   } catch (error) {
     if (error.name === "AbortError") {
-      showMessage("Search canceled.", "info");
+      showMessage("Search canceled. Your source file is still ready.");
     } else {
       showMessage(error.message || "The file could not be searched.", "error");
     }
+
+    setFlowStep(1);
+    setSpiralStep(1);
+    window.setTimeout(() => sequenceInput.focus(), 420);
   } finally {
     setBusy(false);
+    cancelButton.hidden = true;
     activeController = undefined;
   }
 });
 
 cancelButton.addEventListener("click", () => {
   activeController?.abort();
-  progressLabel.textContent = "Canceling search…";
+  searchStatus.textContent = "Canceling search…";
+  cancelButton.disabled = true;
 });
 
+retrySearchButton.addEventListener("click", returnToSequence);
+openResultButton.addEventListener("click", openResult);
 backButton.addEventListener("click", closeResult);
 
 copyPositionButton.addEventListener("click", () => {
@@ -297,8 +474,8 @@ copyPositionButton.addEventListener("click", () => {
 });
 
 copySequenceButton.addEventListener("click", () => {
-  if (currentResult) {
-    void copyText(currentResult.query, "Sequence");
+  if (currentQuery) {
+    void copyText(currentQuery, "Sequence");
   }
 });
 
@@ -307,3 +484,7 @@ document.addEventListener("keydown", (event) => {
     closeResult();
   }
 });
+
+buildSpiral(goldenSpiral);
+setFlowStep(0);
+setSpiralStep(0);

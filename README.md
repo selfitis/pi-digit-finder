@@ -21,6 +21,7 @@
 - Detect matches that cross chunk boundaries and return the first occurrence.
 - Remove an opening `3.` (or `3,`) from the position count. Decimal positions start at `1`.
 - Review up to 10,000 digits on either side of the match in a full-screen, labeled overview.
+- Watch a soft golden spiral trace each step before fading into the digit overview.
 - Copy the exact position or sequence, and return to search without reloading the page.
 - Keep the selected file on your device. The app has no upload or server component.
 
@@ -39,7 +40,7 @@ Open [http://localhost:8000](http://localhost:8000) in a modern browser. Browser
 1. Choose a plain-text file containing the digits of pi. A file may begin with `3.` or `3,`; that leading integer part and separator are excluded from decimal positions.
 2. Enter the digit sequence you want to find.
 3. Select **Find in pi**. Progress is shown while the file is scanned; you can cancel a search at any time.
-4. Review the first match, its one-based position after the decimal point, and the surrounding digit overview. Use **Back to search** or press `Escape` to start again.
+4. Review the first match, its one-based position after the decimal point, and the surrounding digit overview. Use **Back to sequence** or press `Escape` to start again.
 
 Use digits, spaces, and line breaks in the file. Other characters produce a clear input error. The file is searched as text; this app does not download or bundle a pi digit dataset.
 
