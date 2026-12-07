@@ -907,42 +907,45 @@ button {
   left: 50%;
   width: max-content;
   max-width: none;
-  color: #595956;
+  color: #7d7d78;
   font-family: var(--font-mono);
-  font-size: var(--font-size, 6px);
+  font-size: var(--fit-font-size, 6px);
   font-variant-numeric: tabular-nums;
-  line-height: var(--line-height, 7px);
-  opacity: 0.76;
-  transform: translate(-50%, -50%) scale(var(--fit-scale, 0.6));
+  line-height: 1.2;
+  opacity: 0.88;
+  transform: translate(-50%, -50%);
   transform-origin: center;
-  transition: transform 1.35s cubic-bezier(0.2, 0.75, 0.15, 1), opacity 850ms ease;
+  transition:
+    font-size 1.35s cubic-bezier(0.2, 0.75, 0.15, 1),
+    transform 1.35s cubic-bezier(0.2, 0.75, 0.15, 1),
+    opacity 850ms ease;
   white-space: pre;
-  will-change: transform;
+  will-change: font-size, transform;
 }
 
 .digit-map.is-zoomed {
   opacity: 1;
-  transform: translate(calc(-50% + var(--pan-x, 0px)), calc(-50% + var(--pan-y, 0px))) scale(var(--zoom-scale, 1.6));
+  font-size: var(--zoom-font-size, var(--fit-font-size, 6px));
+  transform: translate(calc(-50% + var(--pan-x, 0px)), calc(-50% + var(--pan-y, 0px)));
 }
 
 .digit-line {
   display: flex;
-  height: var(--line-height, 7px);
   align-items: center;
   white-space: pre;
 }
 
 .line-label {
   display: inline-block;
-  width: var(--label-width, 42px);
+  width: 8em;
   flex: 0 0 auto;
-  padding-right: 6px;
-  color: #444440;
+  padding-right: 0.75em;
+  color: #5e5e59;
   text-align: right;
 }
 
 .digit-line.match-line {
-  color: #ccc;
+  color: #e0e0dc;
 }
 
 .match-reveal {

@@ -193,14 +193,11 @@ function buildDigitMap(result) {
   const matchPosition = result.position - 1;
   const matchEnd = matchPosition + result.query.length;
   const matchLine = Math.floor(matchOffset / OVERVIEW_LINE_LENGTH);
-  const characterSize = Math.max(5, Math.min(11, window.innerWidth * 0.0072));
-  const lineHeight = characterSize * 1.2;
-  const rowLabelWidth = characterSize * 8;
-  const zoom = 2.8;
+  const characterSize = Math.max(6, Math.min(14, window.innerWidth * 0.009));
+  const zoom = 4;
 
-  digitMap.style.setProperty("--font-size", `${characterSize}px`);
-  digitMap.style.setProperty("--line-height", `${lineHeight}px`);
-  digitMap.style.setProperty("--label-width", `${rowLabelWidth}px`);
+  digitMap.style.setProperty("--fit-font-size", `${characterSize}px`);
+  digitMap.style.setProperty("--zoom-font-size", `${characterSize}px`);
 
   for (let offset = 0; offset < result.context.length; offset += OVERVIEW_LINE_LENGTH) {
     const digits = result.context.slice(offset, offset + OVERVIEW_LINE_LENGTH);
@@ -221,8 +218,6 @@ function buildDigitMap(result) {
     digitMap.append(line);
   }
 
-  const mapWidth = digitMap.scrollWidth;
-  digitMap.style.width = `${mapWidth}px`;
   const mapRect = digitMap.getBoundingClientRect();
   const matchParts = digitMap.querySelectorAll(".match-reveal");
   const firstMatchRect = matchParts[0].getBoundingClientRect();
@@ -236,8 +231,10 @@ function buildDigitMap(result) {
     (overviewFrame.clientWidth * 0.92) / mapRect.width,
     (overviewFrame.clientHeight * 0.88) / mapRect.height,
   );
-  const zoomScale = fitScale * zoom;
-  digitMap.style.setProperty("--fit-scale", fitScale);
+  const targetFontSize = Math.min(28, Math.max(14, window.innerWidth * 0.03));
+  const zoomScale = Math.min(fitScale * zoom, targetFontSize / characterSize);
+  digitMap.style.setProperty("--fit-font-size", `${characterSize * fitScale}px`);
+  digitMap.style.setProperty("--zoom-font-size", `${characterSize * zoomScale}px`);
   digitMap.style.setProperty(
     "--pan-x",
     `${-(matchCenterX - mapCenterX) * zoomScale}px`,
@@ -246,7 +243,6 @@ function buildDigitMap(result) {
     "--pan-y",
     `${-(matchCenterY - mapCenterY) * zoomScale}px`,
   );
-  digitMap.style.setProperty("--zoom-scale", zoomScale);
   digitMap.style.removeProperty("transform");
   void digitMap.offsetWidth;
   digitMap.style.removeProperty("transition");
