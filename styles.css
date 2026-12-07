@@ -666,7 +666,7 @@ button {
   position: fixed;
   z-index: 10;
   inset: 0;
-  overflow: auto;
+  overflow: hidden;
   background:
     radial-gradient(ellipse at 50% 50%, rgb(255 255 255 / 3%), transparent 62%),
     #080808;
@@ -675,12 +675,19 @@ button {
 }
 
 .result-header {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  right: 0;
+  left: 0;
   display: flex;
-  min-height: 68px;
+  height: 68px;
   align-items: center;
   justify-content: space-between;
   padding: 0 max(24px, calc((100% - 1100px) / 2));
-  border-bottom: 1px solid rgb(255 255 255 / 12%);
+  border-bottom: 1px solid rgb(255 255 255 / 10%);
+  background: linear-gradient(#080808e8, #080808b8 72%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 .back-button {
@@ -715,13 +722,23 @@ button {
 }
 
 .result-content {
-  width: min(960px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 38px 0 46px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 .result-heading {
+  position: absolute;
+  z-index: 3;
+  top: 78px;
+  left: 50%;
+  width: min(620px, calc(100% - 32px));
+  transform: translateX(-50%);
   text-align: center;
+  pointer-events: none;
 }
 
 .result-overline {
@@ -768,6 +785,7 @@ button {
   border: 1px solid rgb(255 255 255 / 18%);
   border-radius: 10px;
   background: rgb(255 255 255 / 3%);
+  pointer-events: auto;
 }
 
 .position-label {
@@ -820,19 +838,31 @@ button {
 }
 
 .overview-card {
-  margin-top: 14px;
-  padding: 14px;
-  border: 1px solid rgb(255 255 255 / 14%);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 2%);
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .overview-caption,
 .overview-footer {
+  position: absolute;
+  z-index: 2;
+  right: 24px;
+  left: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
+  pointer-events: none;
+  transition: opacity 650ms ease;
+}
+
+.overview-caption {
+  top: clamp(280px, 38vh, 340px);
 }
 
 .overview-caption > div {
@@ -860,15 +890,14 @@ button {
 .overview-frame {
   position: relative;
   display: grid;
-  height: min(45vh, 420px);
-  min-height: 210px;
-  margin: 12px 0 10px;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
   overflow: hidden;
   place-items: center;
-  border: 1px solid rgb(255 255 255 / 9%);
-  border-radius: 9px;
   background:
-    radial-gradient(ellipse at 50% 50%, rgb(255 255 255 / 3%), transparent 64%),
+    radial-gradient(ellipse at 50% 50%, rgb(255 255 255 / 4%), transparent 64%),
     #050505;
 }
 
@@ -943,6 +972,7 @@ button {
 }
 
 .overview-footer {
+  bottom: 14px;
   min-height: 16px;
   font-size: 0.6rem;
 }
@@ -962,15 +992,22 @@ button {
 }
 
 .match-card {
+  position: absolute;
+  z-index: 4;
+  right: 24px;
+  bottom: 44px;
+  left: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  margin-top: 12px;
+  width: min(720px, calc(100% - 48px));
+  margin: 0 auto;
   padding: 12px 14px;
   border: 1px solid rgb(255 255 255 / 13%);
   border-radius: 12px;
-  background: rgb(255 255 255 / 3%);
+  background: rgb(8 8 8 / 78%);
+  backdrop-filter: blur(12px);
 }
 
 .match-copy p {
@@ -996,15 +1033,49 @@ button {
 }
 
 .result-phase {
-  position: fixed;
-  right: 18px;
-  bottom: 9px;
-  left: 18px;
-  margin: 0;
-  color: #777773;
-  font-size: 0.61rem;
-  text-align: center;
-  pointer-events: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.result-screen.is-focused .result-heading {
+  top: 76px;
+  right: 24px;
+  left: auto;
+  width: auto;
+  transform: none;
+  text-align: right;
+  transition: top 650ms ease, right 650ms ease, transform 650ms ease;
+}
+
+.result-screen.is-focused .result-overline,
+.result-screen.is-focused .result-heading h1,
+.result-screen.is-focused .result-subtitle,
+.result-screen.is-focused .copy-feedback {
+  opacity: 0;
+}
+
+.result-screen.is-focused .overview-caption,
+.result-screen.is-focused .overview-footer {
+  opacity: 0.32;
+}
+
+.result-screen.is-focused .position-card {
+  margin-top: 0;
+  padding: 6px 8px;
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(8 8 8 / 78%);
+}
+
+.result-overline,
+.result-heading h1,
+.result-subtitle,
+.copy-feedback {
+  transition: opacity 650ms ease;
 }
 
 @media (max-width: 650px) {
@@ -1117,8 +1188,18 @@ button {
   }
 
   .result-header {
-    min-height: 60px;
+    height: 60px;
     padding: 0 15px;
+  }
+
+  .result-heading {
+    top: 72px;
+    width: calc(100% - 24px);
+  }
+
+  .result-screen.is-focused .result-heading {
+    top: 72px;
+    right: 12px;
   }
 
   .result-wordmark {
@@ -1126,8 +1207,8 @@ button {
   }
 
   .result-content {
-    width: calc(100% - 24px);
-    padding: 25px 0 42px;
+    width: 100%;
+    padding: 0;
   }
 
   .result-heading h1 {
@@ -1152,7 +1233,7 @@ button {
   }
 
   .overview-card {
-    padding: 11px 9px 8px;
+    padding: 0;
   }
 
   .overview-caption > div {
@@ -1161,12 +1242,22 @@ button {
     gap: 4px;
   }
 
+  .overview-caption {
+    top: auto;
+    right: 12px;
+    bottom: 190px;
+    left: 12px;
+  }
+
   .overview-frame {
-    height: 38vh;
-    min-height: 190px;
+    height: 100%;
+    min-height: 0;
   }
 
   .overview-footer {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
     align-items: flex-start;
     font-size: 0.54rem;
     line-height: 1.5;
@@ -1177,6 +1268,11 @@ button {
   }
 
   .match-card {
+    right: 12px;
+    bottom: 42px;
+    left: 12px;
+    width: auto;
+    margin: 0;
     align-items: flex-start;
     flex-direction: column;
     gap: 9px;

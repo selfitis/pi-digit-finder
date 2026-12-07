@@ -277,6 +277,7 @@ function openResult() {
     resultPosition.textContent = formatNumber(currentResult.position);
     matchOutput.textContent = currentQuery;
     copyFeedback.textContent = "";
+    resultScreen.classList.remove("is-focused");
     resultScreen.hidden = false;
     document.body.classList.add("result-open");
     buildDigitMap({ ...currentResult, query: currentQuery });
@@ -286,6 +287,7 @@ function openResult() {
     digitMap.classList.remove("is-zoomed", "is-revealed");
     animationTimers.push(window.setTimeout(() => {
       digitMap.classList.add("is-zoomed");
+      resultScreen.classList.add("is-focused");
       resultPhase.textContent = "Zooming in on the first occurrence";
     }, reducedMotion ? 30 : 500));
     animationTimers.push(window.setTimeout(() => {
@@ -305,6 +307,7 @@ function closeResult() {
   clearAnimationTimers();
   window.clearTimeout(revealTimer);
   resultScreen.hidden = true;
+  resultScreen.classList.remove("is-focused");
   document.body.classList.remove("result-open");
   spiralStage.classList.remove("is-leaving");
   setFlowStep(1);
