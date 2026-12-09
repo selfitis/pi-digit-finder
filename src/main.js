@@ -44,6 +44,7 @@ const copyPositionButton = document.querySelector("#copyPositionButton");
 const copySequenceButton = document.querySelector("#copySequenceButton");
 const goldenSpiral = document.querySelector("#goldenSpiral");
 const spiralStage = document.querySelector("#spiralStage");
+const spiralCubes = document.querySelector("#spiralCubes");
 
 const SPIRAL_STEPS = 2;
 const SPIRAL_GUIDES = 4;
@@ -100,6 +101,10 @@ function setSpiralStep(step) {
     path.classList.toggle("is-visible", index < boundedStep);
     path.classList.toggle("is-current", index === boundedStep - 1);
   });
+  [...spiralCubes.children].forEach((cube, index) => {
+    cube.classList.toggle("is-visible", index < boundedStep);
+    cube.classList.toggle("is-current", index === boundedStep - 1);
+  });
 
   spiralStage.setAttribute(
     "aria-label",
@@ -118,6 +123,7 @@ function spiralPoint(angle) {
 function buildSpiral(svg) {
   const group = svg.querySelector(".spiral-segments");
   group.replaceChildren();
+  spiralCubes.replaceChildren();
 
   for (let step = 0; step < SPIRAL_GUIDES; step += 1) {
     const startAngle = step * Math.PI / 2;
@@ -141,6 +147,29 @@ function buildSpiral(svg) {
       path.setAttribute("d", commands.join(" "));
       path.setAttribute("pathLength", "100");
       group.append(path);
+    }
+
+    if (step < SPIRAL_STEPS) {
+      const [x, y] = spiralPoint((step + 1) * Math.PI / 2);
+      const cube = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      cube.setAttribute("class", "spiral-cube");
+      cube.setAttribute("transform", `translate(${(x - 16).toFixed(2)} ${(y - 15).toFixed(2)})`);
+      const motion = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      motion.setAttribute("class", "spiral-cube-motion");
+
+      [
+        ["cube-top", "M0 8 16 0 32 8 16 16Z"],
+        ["cube-left", "M0 8 16 16 16 30 0 22Z"],
+        ["cube-right", "M16 16 32 8 32 22 16 30Z"],
+      ].forEach(([faceClass, pathData]) => {
+        const face = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        face.setAttribute("class", faceClass);
+        face.setAttribute("d", pathData);
+        motion.append(face);
+      });
+
+      cube.append(motion);
+      spiralCubes.append(cube);
     }
   }
 }
